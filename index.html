@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BioDigital Twin Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            padding: 20px; 
+            text-align: center;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('https://images.unsplash.com/photo-1558449028-b53a39d100fc?q=80&w=2000');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            color: #333;
+        }
+        .card { background: rgba(255, 255, 255, 0.95); padding: 25px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); max-width: 900px; margin: 0 auto 20px; text-align: left; }
+        
+        /* UPDATED HEADING COLOR */
+        h1 { color: #2ecc71; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        
+        .btn-add { background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-clear { background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .advice { padding: 15px; border-radius: 8px; margin: 15px 0; border-left: 5px solid; background: #fff; }
+        .low { border-color: #ffc107; }
+        .high { border-color: #28a745; }
+        .dosage { color: #d35400; font-weight: bold; }
+        .param-badge { background: #e8f4fd; padding: 5px 10px; border-radius: 5px; margin-right: 10px; font-weight: bold; border: 1px solid #3498db; }
+        .market-table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        .market-table th, .market-table td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        .market-table th { background-color: #f8f9fa; }
+        .price { color: #2ecc71; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="card" style="text-align: center;">
+        <h1>🌱 BioDigital Twin Dashboard</h1>
+        <form method="POST">
+            <input type="text" name="farmer_name" placeholder="Farmer Name" required style="padding: 10px; width: 150px;">
+            <input type="number" step="any" name="rainfall" placeholder="Rain (mm)" required style="padding: 10px; width: 100px;">
+            <input type="number" step="any" name="temp" placeholder="Temp (°C)" required style="padding: 10px; width: 100px;">
+            <input type="number" step="any" name="moisture" placeholder="Moist (%)" required style="padding: 10px; width: 100px;">
+            <button type="submit" class="btn-add">Analyze Twin</button>
+        </form>
+        <form method="POST" style="margin-top:10px;">
+            <button type="submit" name="clear" value="true" class="btn-clear">Clear All Data</button>
+        </form>
+    </div>
+
+    {% if latest %}
+    <div id="pdf-report">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Analysis for: {{ latest.farmer }}</h2>
+                <button onclick="downloadPDF()" style="background: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer;">Export Report to PDF</button>
+            </div>
+
+            <div style="margin-top: 10px; padding: 10px; background: #fafafa; border-radius: 8px; border: 1px solid #ddd;">
+                <strong>Input Parameters:</strong> 
+                <span class="param-badge">Rainfall: {{ latest.rain }}mm</span>
+                <span class="param-badge">Temp: {{ latest.temp }}°C</span>
+                <span class="param-badge">Moisture: {{ latest.moist }}%</span>
+            </div>
+
+            <p>Predicted Yield: <strong>{{ latest.yield }} units</strong> | Status: <strong>{{ status }}</strong></p>
+
+            {% if latest.yield < 60 %}
+                <div class="advice low">
+                    <h3>📢 Warning Plan (Low Yield Conditions)</h3>
+                    <p>• Soil moisture is critical. Targeted intervention required.</p>
+                    <hr>
+                    <strong>5 Recommended Chemicals to Increase Moisture:</strong>
+                    <ul>
+                        <li>Super Absorbent Polymers (SAP): <span class="dosage">5 kg per acre</span></li>
+                        <li>Humic Acid: <span class="dosage">2 kg per acre</span></li>
+                        <li>Polyacrylamide (PAM): <span class="dosage">1.2 kg per acre</span></li>
+                        <li>Glycerol-based Hydrogels: <span class="dosage">4.5 kg per acre</span></li>
+                        <li>Soil Wetting Agents: <span class="dosage">600 ml per acre</span></li>
+                    </ul>
+                    <hr>
+                    <strong>5 Recommended Resilient Crops:</strong>
+                    <ol><li>Pearl Millet</li><li>Sorghum</li><li>Chickpeas</li><li>Cowpea</li><li>Finger Millet</li></ol>
+                </div>
+            {% else %}
+                <div class="advice high">
+                    <h3>☀️ Optimization Plan (High Yield Conditions)</h3>
+                    <ul>
+                        <li>Soil conditions are optimal. Maintain moisture levels for peak harvest quality.</li>
+                        <li>Monitor for pests as high-growth areas attract more activity.</li>
+                    </ul>
+                    <hr>
+                    <strong>5 Recommended Chemicals to Maintain Moisture:</strong>
+                    <ul>
+                        <li>Zeolites: <span class="dosage">50 kg per acre</span></li>
+                        <li>Potassium Polyacrylate: <span class="dosage">2.5 kg per acre</span></li>
+                        <li>Chitosan Foliar Spray: <span class="dosage">1.5 kg per acre</span></li>
+                        <li>Liquid Seaweed Extract: <span class="dosage">2 Liters per acre</span></li>
+                        <li>Fulvic Acid: <span class="dosage">600 grams per acre</span></li>
+                    </ul>
+                    <hr>
+                    <strong>5 Recommended High-Yielding Crops:</strong>
+                    <ol><li>Hybrid Maize</li><li>Basmati Rice</li><li>Sugarcane</li><li>Cotton</li><li>Soybean</li></ol>
+                </div>
+            {% endif %}
+
+            <div style="margin: 20px 0;">
+                <label>Compare with Benchmark: </label>
+                <select id="benchmark" onchange="updateGraph()">
+                    <option value="">-- Choose One --</option>
+                    {% for b in benchmarks %}
+                    <option value='{"name":"{{b.farmer}}","yield":{{b.yield}}}'>{{ b.farmer }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div style="height: 300px; background: white; padding: 10px; border-radius: 8px;"><canvas id="yieldChart"></canvas></div>
+
+            <hr style="margin: 30px 0;">
+            <h3>🤝 Daily Market Company Connection</h3>
+            <p>Live Market Rates (Daily Fluctuations) - <span id="live-date"></span></p>
+            <table class="market-table">
+                <thead>
+                    <tr><th>Crop</th><th>Company</th><th>Contact</th><th>Value (Per 100kg)</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in market_list %}
+                    <tr>
+                        <td><strong>{{ item.crop }}</strong></td>
+                        <td>{{ item.company }}</td>
+                        <td>{{ item.contact }}</td>
+                        <td class="price">₹{{ item.price }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('live-date').innerText = new Date().toDateString();
+        let yieldChart;
+        const ctx = document.getElementById('yieldChart').getContext('2d');
+
+        yieldChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ["{{ latest.farmer }}"],
+                datasets: [{ label: 'Yield', data: [{{ latest.yield }}], backgroundColor: ['#2ecc71'], borderColor: '#27ae60', borderWidth: 1 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 120 } } }
+        });
+
+        function updateGraph() {
+            const select = document.getElementById('benchmark');
+            if (!select.value) return;
+            const data = JSON.parse(select.value);
+            yieldChart.data.labels = ["{{ latest.farmer }}", data.name];
+            yieldChart.data.datasets[0].data = [{{ latest.yield }}, data.yield];
+            yieldChart.data.datasets[0].backgroundColor = ['#2ecc71', '#3498db']; 
+            yieldChart.update();
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('pdf-report');
+            html2pdf().from(element).save('BioDigital_Twin_Report.pdf');
+        }
+    </script>
+    {% endif %}
+</body>
+</html>
